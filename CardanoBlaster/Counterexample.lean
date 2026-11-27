@@ -216,9 +216,14 @@ def prepare (result : Json) (sourceTypes : Option Json := none) (property : Opti
     (moduleName : String := "Main") : Except String (String × Json) := do
   let cex ← get result "counterexample"
   let replay ← get cex "replay"
-  unless (← str replay "status") == "confirmed" && !(← replay.getObjValAs? Bool "propertyHolds") do
+  unless (← str replay "status") == "confirmed" do
+    throw <| (replay.getObjValAs? String "error").toOption.getD "source export requires a confirmed falsifying replay"
+  if ← replay.getObjValAs? Bool "propertyHolds" then
     throw "source export requires a confirmed falsifying replay"
-  let bindings ← arr (← get cex "model") "bindings"
+  -- Replay can supply an integer for which the partial SMT model has no entry.
+  let bindings ← match replay.getObjVal? "inputs" with
+    | .ok inputs => inputs.getArr?
+    | .error _ => arr (← get cex "model") "bindings"
   unless !bindings.isEmpty do throw "counterexample has no typed bindings"
   let mut declarations : Array String := #[]
   let mut inputs : Array Json := #[]

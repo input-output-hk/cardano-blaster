@@ -113,6 +113,13 @@ def run : IO Unit := do
     ensure ((namedSource.splitOn expected).length > 1) "valid source name lost, or duplicate/reserved identifier emitted"
   ensure (optText info "compilation" == some "not-run") "export claims a Haskell compilation"
   let replay := fixture.getObjValD "counterexample" |>.getObjValD "replay"
+  let completed := put replay "inputs" (toJson #[binding "n" (json (.integer 0))])
+  let (completedSource, _) ← IO.ofExcept (prepare (withReplay completed))
+  ensure ((completedSource.splitOn "n = (0 :: Integer)").length > 1) "missing replay-completed integer in Haskell"
+  let missing := obj [("status", toJson "unavailable"), ("error", toJson "missing model assignment: datum")]
+  match prepare (withReplay missing) with
+  | .error reason => ensure (reason == "missing model assignment: datum") "replay diagnostic lost"
+  | .ok _ => throw <| IO.userError "exported Haskell for unavailable replay"
   let mismatch := put call "arguments" (toJson #[binding "wire" (json (.integer 99))])
   let incomplete := put call "arguments" (toJson #[put (binding "wire" wire) "error" (toJson "missing")])
   for invalid in [fixture #[mismatch], fixture #[incomplete], fixture #[put call "outcome" (toJson "unfinished")],

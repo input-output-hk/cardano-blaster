@@ -12,10 +12,15 @@ package «CardanoBlaster» where
         "-Wl,-rpath,$ORIGIN/../../packages/Blaster/.lake/build/lib"]
 
 require Blaster from git "https://github.com/input-output-hk/Lean-blaster" @ "f3975dc322ced5c6aa4f974aec4e892f90baffc5"
-require PlutusCore from git "https://github.com/input-output-hk/PlutusCoreBlaster" @ "eed6584454a5c76de20f5b316fea203553d38452"
+require PlutusCore from git "https://github.com/input-output-hk/PlutusCoreBlaster" @ "89299b29aeebfe1e8c64b333cc297f005f33e9e2"
 require CardanoLedgerApi from git "https://github.com/input-output-hk/CardanoLedgerApiBlaster" @ "c4711cfde34b49b163a627dafafee4526a3450fd"
 
-lean_lib CardanoBlaster
+input_file runtimeLock where
+  path := "runtime-lock.json"
+  text := true
+
+lean_lib CardanoBlaster where
+  needs := #[runtimeLock]
 
 lean_lib CardanoBlasterTests where
   srcDir := "Tests"
